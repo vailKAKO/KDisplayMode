@@ -15,6 +15,7 @@ Unity の Windows / macOS スタンドアロン向けに、解像度とウィン
 
 - Windows と macOS で同じように動く 3 つのウィンドウモード（[OS ごとのウィンドウモード](#os-ごとのウィンドウモード)を参照）
 - 設定画面用の解像度一覧。`Screen.resolutions` のうちリフレッシュレートだけが違う項目をまとめ、大きい順に並べます
+- 「自動」設定用の解像度選択。ゲームが用意した候補から、使用中のディスプレイに収まる最大のものを選びます（[ディスプレイに合う解像度を選ぶ](#ディスプレイに合う解像度を選ぶ)を参照）
 - `IDisplayModeService` で、現在の解像度とウィンドウモードの取得、新しい値の適用ができます
 - `DisplayModeService` は MonoBehaviour・シングルトン・static な状態を持たない素の C# クラスなので、VContainer などの DI コンテナに登録できます
 - **保存は行いません**。`DisplaySettings` はシリアライズ可能な構造体で、設定の保存は各プロジェクトで柔軟におこなえます（[設定の保存について](#設定の保存について)を参照）
@@ -88,6 +89,29 @@ builder.Register<IDisplayModeService, DisplayModeService>(Lifetime.Singleton);
 ```
 
 `Apply` の結果はそのフレームの終わりに反映されます。次のフレームまでは、`Current` は変更前の値を返します。
+
+## ディスプレイに合う解像度を選ぶ
+
+`SelectResolution` は、渡した候補から、ゲームのウィンドウがあるディスプレイに収まる最大のものを返します。設定画面の「自動」や、初回起動時の解像度に使えます。
+
+```csharp
+var candidates = new DisplayResolution[]
+{
+    new(3840, 2160), new(2560, 1440), new(1920, 1080), new(1280, 720),
+};
+
+var windowMode = WindowMode.Borderless;
+var resolution = service.SelectResolution(candidates, windowMode);
+service.Apply(new DisplaySettings(resolution, windowMode));
+```
+
+- `FullScreen` と `Borderless` では、ディスプレイの解像度に収まるものを選びます。3440x1440 のディスプレイで上の候補なら 2560x1440 です
+- Windows の `FullScreen` では、ディスプレイが対応する解像度だけを対象にします
+- `Windowed` では、タスクバーや Dock を除いた領域から、タイトルバーの分を引いた範囲に収まるものを選びます。1920x1080 のディスプレイでは 1920x1080 は選ばれません
+- 収まる候補がなければ、一番小さい候補を返します
+- 選ぶだけで、適用も保存もしません
+
+ディスプレイの大きさを自分で渡す場合は `DisplayResolutionSelector` を使ってください。
 
 ## 設定の保存について
 

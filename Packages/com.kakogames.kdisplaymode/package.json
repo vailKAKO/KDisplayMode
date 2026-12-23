@@ -1,7 +1,7 @@
 {
   "name": "com.kakogames.kdisplaymode",
   "displayName": "KDisplayMode",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "unity": "2022.3",
   "description": "Resolution and window mode (Fullscreen / Borderless / Windowed) switching for Windows and macOS standalone players. Platform differences in FullScreenMode are handled inside the package. Saving settings is left to your project: DisplaySettings is a serializable struct you can store any way you like.",
   "keywords": [

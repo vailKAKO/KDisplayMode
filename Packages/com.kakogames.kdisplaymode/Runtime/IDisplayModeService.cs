@@ -17,6 +17,13 @@ namespace KDisplayMode
         void GetAvailableResolutions(List<DisplayResolution> results);
 
         /// <summary>
+        /// Picks the largest of <paramref name="candidates"/> that suits the display the game window is on.
+        /// It does not apply anything; pass the result to <see cref="Apply"/>.
+        /// If no candidate fits, returns the smallest one.
+        /// </summary>
+        DisplayResolution SelectResolution(IReadOnlyList<DisplayResolution> candidates, WindowMode windowMode);
+
+        /// <summary>
         /// Requests the resolution and window mode. Unity applies it at the end of the current frame.
         /// In the Editor, only the Game view is affected.
         /// </summary>

@@ -9,6 +9,9 @@ namespace KDisplayMode
     /// </summary>
     public sealed class DisplayModeService : IDisplayModeService
     {
+        // Room for the title bar. A share of the height rather than pixels, because the bar grows with the OS display scale.
+        private const float WindowFrameShare = 0.05f;
+
         private readonly RuntimePlatform platform;
 
         public DisplayModeService() : this(Application.platform)
@@ -28,6 +31,28 @@ namespace KDisplayMode
 
         public void GetAvailableResolutions(List<DisplayResolution> results) =>
             DisplayResolutionList.Collect(Screen.resolutions, results);
+
+        public DisplayResolution SelectResolution(IReadOnlyList<DisplayResolution> candidates, WindowMode windowMode)
+        {
+            var display = Screen.mainWindowDisplayInfo;
+            if (windowMode == WindowMode.Windowed)
+            {
+                var workArea = display.workArea;
+                var usableHeight = Mathf.FloorToInt(workArea.height * (1f - WindowFrameShare));
+                return DisplayResolutionSelector.SelectLargestFitting(candidates, new DisplayResolution(workArea.width, usableHeight));
+            }
+
+            var bounds = new DisplayResolution(display.width, display.height);
+            if (FullScreenModeMapper.ToFullScreenMode(windowMode, platform) != FullScreenMode.ExclusiveFullScreen)
+                return DisplayResolutionSelector.SelectLargestFitting(candidates, bounds);
+
+            var supported = new List<DisplayResolution>();
+            GetAvailableResolutions(supported);
+            // Exclusive full screen changes the display's own resolution, so while it is on, DisplayInfo can report
+            // the size chosen last time and the selection could never grow again. The supported list does not shrink.
+            if (Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen && supported.Count > 0) bounds = supported[0];
+            return DisplayResolutionSelector.SelectLargestFitting(candidates, supported, bounds);
+        }
 
         public void Apply(DisplaySettings settings) =>
             Screen.SetResolution(

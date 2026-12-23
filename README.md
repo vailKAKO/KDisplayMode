@@ -15,6 +15,7 @@ You choose from three modes — Fullscreen, Borderless and Windowed — and the 
 
 - Three window modes that behave consistently on Windows and macOS (see [Window modes by platform](#window-modes-by-platform))
 - A resolution list for settings menus: entries from `Screen.resolutions` that differ only in refresh rate are merged, and the list is sorted largest first
+- Resolution selection for an "Auto" setting: picks the largest of your own resolutions that fits the current display (see [Picking a resolution for the display](#picking-a-resolution-for-the-display))
 - Read the current resolution and window mode, or apply new ones, through `IDisplayModeService`
 - A plain C# service with no MonoBehaviour, singleton or static state, so it can be registered in VContainer or another DI container
 - **No saving.** `DisplaySettings` is a serializable struct, so each project can save it however it likes (see [Saving settings](#saving-settings))
@@ -88,6 +89,29 @@ builder.Register<IDisplayModeService, DisplayModeService>(Lifetime.Singleton);
 ```
 
 `Apply` takes effect at the end of the current frame. Until the next frame, `Current` still returns the previous values.
+
+## Picking a resolution for the display
+
+`SelectResolution` returns the largest of the resolutions you pass in that fits the display the game window is on. Use it for an "Auto" entry in a settings menu or for the resolution on first launch.
+
+```csharp
+var candidates = new DisplayResolution[]
+{
+    new(3840, 2160), new(2560, 1440), new(1920, 1080), new(1280, 720),
+};
+
+var windowMode = WindowMode.Borderless;
+var resolution = service.SelectResolution(candidates, windowMode);
+service.Apply(new DisplaySettings(resolution, windowMode));
+```
+
+- For `FullScreen` and `Borderless`, the result fits the display resolution. With the candidates above, a 3440x1440 display gets 2560x1440
+- For `FullScreen` on Windows, only resolutions the display supports are considered
+- For `Windowed`, the result fits the area left by the taskbar or Dock, minus room for the title bar. A 1920x1080 display does not get 1920x1080
+- If no candidate fits, the smallest one is returned
+- It only selects. It does not apply or save anything
+
+To pass the display size yourself, use `DisplayResolutionSelector`.
 
 ## Saving settings
 
